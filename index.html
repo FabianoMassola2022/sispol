@@ -1,0 +1,1494 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>SISPOL — Sistema de Suspeitos</title>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;600;700&family=Share+Tech+Mono&family=Barlow:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0c10;
+    --surface: #111520;
+    --card: #161c2a;
+    --border: #1e2d45;
+    --accent: #e63946;
+    --accent2: #f4a261;
+    --blue: #4361ee;
+    --text: #cdd6f4;
+    --muted: #6b7a9f;
+    --green: #2dc653;
+    --red: #e63946;
+    --scan: rgba(67,97,238,0.07);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Barlow', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  body::before {
+    content:'';
+    position:fixed; inset:0;
+    background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.07) 2px, rgba(0,0,0,0.07) 4px);
+    pointer-events:none; z-index:999;
+  }
+
+  /* ══ LOGIN SCREEN ══ */
+  #loginScreen {
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    min-height:100vh; padding:30px 20px;
+  }
+  .login-logo { text-align:center; margin-bottom:32px; }
+  .login-logo .badge-pol {
+    background:var(--accent); color:#fff;
+    font-family:'Rajdhani',sans-serif; font-weight:700; font-size:12px;
+    padding:4px 10px; border-radius:3px; letter-spacing:3px; display:inline-block; margin-bottom:10px;
+  }
+  .login-logo .title {
+    font-family:'Rajdhani',sans-serif; font-size:36px; font-weight:700;
+    color:#fff; letter-spacing:6px;
+    text-shadow: 0 0 30px rgba(230,57,70,0.6);
+  }
+  .login-logo .sub {
+    font-family:'Share Tech Mono',monospace; font-size:10px; color:var(--accent2);
+    letter-spacing:3px; margin-top:4px;
+  }
+  .login-card {
+    background:var(--surface); border:1px solid var(--border); border-radius:14px;
+    padding:24px 20px; width:100%; max-width:360px;
+  }
+  .login-card h2 {
+    font-family:'Rajdhani',sans-serif; font-size:18px; font-weight:700;
+    color:#fff; letter-spacing:2px; margin-bottom:20px; text-align:center;
+  }
+  .login-field { margin-bottom:14px; }
+  .login-field label {
+    display:block; font-family:'Share Tech Mono',monospace; font-size:10px;
+    color:var(--muted); letter-spacing:2px; text-transform:uppercase; margin-bottom:5px;
+  }
+  .login-field input {
+    width:100%; background:var(--card); border:1px solid var(--border);
+    border-radius:6px; padding:11px 14px; color:var(--text);
+    font-family:'Barlow',sans-serif; font-size:15px; outline:none;
+    transition:border-color .2s;
+  }
+  .login-field input:focus { border-color:var(--blue); }
+  .btn-login {
+    width:100%; padding:13px; background:var(--accent); border:none;
+    color:#fff; border-radius:8px; font-family:'Rajdhani',sans-serif;
+    font-size:17px; font-weight:700; letter-spacing:2px; cursor:pointer;
+    margin-top:6px; transition:background .2s, transform .1s;
+    box-shadow:0 4px 15px rgba(230,57,70,.3);
+  }
+  .btn-login:active { transform:scale(.97); }
+  .login-error {
+    background:rgba(230,57,70,.15); border:1px solid rgba(230,57,70,.35);
+    color:var(--red); border-radius:6px; padding:10px 14px;
+    font-family:'Share Tech Mono',monospace; font-size:11px;
+    margin-top:12px; display:none; text-align:center;
+  }
+  .login-loading {
+    text-align:center; padding:16px;
+    font-family:'Share Tech Mono',monospace; font-size:11px; color:var(--muted);
+  }
+
+  /* ══ APP (hidden until login) ══ */
+  #appScreen { display:none; }
+
+  /* HEADER */
+  header {
+    background: linear-gradient(135deg, #0d1117 0%, #111a2b 100%);
+    border-bottom: 2px solid var(--accent);
+    padding: 14px 16px 10px;
+    position: sticky; top:0; z-index:100;
+    box-shadow: 0 2px 20px rgba(230,57,70,0.3);
+  }
+  .header-top { display:flex; align-items:center; gap:10px; }
+  .badge-pol {
+    background: var(--accent); color:#fff;
+    font-family:'Rajdhani',sans-serif;
+    font-weight:700; font-size:10px;
+    padding:3px 7px; border-radius:3px; letter-spacing:2px;
+  }
+  .header-title {
+    font-family:'Rajdhani',sans-serif;
+    font-size:22px; font-weight:700;
+    color:#fff; letter-spacing:3px;
+    text-shadow: 0 0 20px rgba(230,57,70,0.5);
+  }
+  .header-sub {
+    font-family:'Share Tech Mono',monospace;
+    font-size:10px; color:var(--accent2);
+    letter-spacing:2px; margin-top:2px;
+  }
+  .btn-logout {
+    background:rgba(230,57,70,.15); border:1px solid rgba(230,57,70,.3);
+    color:var(--red); border-radius:6px; padding:5px 9px;
+    font-size:10px; font-family:'Rajdhani',sans-serif; font-weight:700;
+    letter-spacing:1px; cursor:pointer; white-space:nowrap;
+  }
+  .user-badge {
+    font-family:'Share Tech Mono',monospace; font-size:9px; color:var(--muted);
+    margin-top:3px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:160px;
+  }
+  .sync-indicator {
+    display:inline-block; width:7px; height:7px; border-radius:50%;
+    background:var(--green); margin-right:4px; animation:pulse 2s infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+
+  /* SEARCH */
+  .search-wrap {
+    padding: 12px 16px 8px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+  }
+  .search-box { display:flex; gap:8px; align-items:center; }
+  .search-input {
+    flex:1; background: var(--card);
+    border: 1px solid var(--border); border-radius:6px;
+    padding: 10px 14px; color: var(--text);
+    font-family:'Share Tech Mono',monospace; font-size:13px;
+    outline:none; transition: border-color .2s, box-shadow .2s;
+  }
+  .search-input::placeholder { color:var(--muted); }
+  .search-input:focus { border-color: var(--blue); box-shadow: 0 0 0 2px rgba(67,97,238,0.2); }
+  .btn-add {
+    background: var(--accent); color:#fff; border:none;
+    border-radius:6px; padding: 10px 14px;
+    font-size:20px; cursor:pointer;
+    transition: background .2s, transform .1s; flex-shrink:0;
+  }
+  .btn-add:active { transform:scale(.95); }
+  .search-stats {
+    font-family:'Share Tech Mono',monospace;
+    font-size:10px; color:var(--muted); margin-top:6px; padding-left:2px;
+  }
+  .search-stats span { color:var(--accent2); }
+
+  /* MAIN */
+  main { padding:12px 14px 80px; }
+
+  /* CARD */
+  .suspect-card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius:10px; margin-bottom:14px; overflow:hidden;
+    transition: border-color .2s, box-shadow .2s;
+    animation: fadeSlide .3s ease both;
+  }
+  @keyframes fadeSlide {
+    from { opacity:0; transform:translateY(12px); }
+    to   { opacity:1; transform:translateY(0); }
+  }
+  .suspect-card:active { border-color:var(--blue); box-shadow: 0 0 12px rgba(67,97,238,0.2); }
+  .card-header { display:flex; gap:14px; padding:14px; align-items:flex-start; }
+  .photo-wrap { position:relative; flex-shrink:0; }
+  .photo-wrap img, .photo-placeholder {
+    width:72px; height:88px; object-fit:cover;
+    border-radius:6px; border:2px solid var(--border); display:block;
+  }
+  .photo-placeholder {
+    background: linear-gradient(135deg,#1a2340,#0f1620);
+    display:flex; align-items:center; justify-content:center;
+    font-size:32px; border:2px dashed var(--border);
+  }
+  .photo-count-badge {
+    position:absolute; top:4px; left:4px;
+    background: rgba(67,97,238,.85);
+    color:#fff; font-size:9px; font-weight:700;
+    font-family:'Share Tech Mono',monospace;
+    padding:2px 5px; border-radius:3px; display:none;
+  }
+  .status-dot {
+    position:absolute; bottom:4px; right:4px;
+    width:12px; height:12px; border-radius:50%;
+    border:2px solid var(--card);
+  }
+  .status-dot.foragido { background:var(--red); box-shadow:0 0 6px var(--red); }
+  .status-dot.suspeito { background:var(--accent2); box-shadow:0 0 6px var(--accent2); }
+  .status-dot.detido   { background:var(--green); box-shadow:0 0 6px var(--green); }
+  .card-info { flex:1; min-width:0; }
+  .card-name {
+    font-family:'Rajdhani',sans-serif; font-size:18px; font-weight:700;
+    color:#fff; letter-spacing:.5px;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  .card-alcunha { font-family:'Share Tech Mono',monospace; font-size:11px; color:var(--accent2); margin-top:2px; }
+  .card-badges { display:flex; flex-wrap:wrap; gap:5px; margin-top:7px; }
+  .badge {
+    font-family:'Rajdhani',sans-serif; font-size:10px; font-weight:600;
+    padding:2px 7px; border-radius:3px; letter-spacing:1px; text-transform:uppercase;
+  }
+  .badge-foragido { background:rgba(230,57,70,.2); color:var(--red); border:1px solid rgba(230,57,70,.4); }
+  .badge-suspeito { background:rgba(244,162,97,.15); color:var(--accent2); border:1px solid rgba(244,162,97,.35); }
+  .badge-detido   { background:rgba(45,198,83,.15); color:var(--green); border:1px solid rgba(45,198,83,.35); }
+  .badge-crime    { background:rgba(67,97,238,.15); color:#8eb4f8; border:1px solid rgba(67,97,238,.35); }
+  .card-meta { display:grid; grid-template-columns:1fr 1fr; gap:4px 10px; margin-top:8px; }
+  .meta-item { font-size:11px; color:var(--muted); }
+  .meta-item strong { color:var(--text); font-weight:600; }
+  .card-actions { display:flex; border-top:1px solid var(--border); }
+  .card-actions button {
+    flex:1; padding:11px 6px; background:none; border:none;
+    color:var(--muted); font-family:'Barlow',sans-serif;
+    font-size:12px; font-weight:600; cursor:pointer;
+    display:flex; align-items:center; justify-content:center;
+    gap:5px; transition:color .2s, background .2s;
+  }
+  .card-actions button:not(:last-child) { border-right:1px solid var(--border); }
+  .card-actions button:hover, .card-actions button:active { color:#fff; background:rgba(255,255,255,.04); }
+  .card-actions .btn-share { color:#25d366; }
+  .card-actions .btn-edit  { color:var(--blue); }
+  .card-actions .btn-del   { color:var(--red); }
+
+  /* EMPTY */
+  .empty-state { text-align:center; padding:60px 20px; color:var(--muted); }
+  .empty-state .icon { font-size:52px; margin-bottom:14px; opacity:.4; }
+  .empty-state p { font-family:'Share Tech Mono',monospace; font-size:12px; line-height:1.7; }
+
+  /* MODAL BASE */
+  .overlay {
+    display:none; position:fixed; inset:0;
+    background:rgba(5,7,12,.92);
+    z-index:200; overflow-y:auto;
+  }
+  .overlay.open { display:block; }
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius:14px;
+    margin:16px 14px 30px;
+    overflow:hidden;
+  }
+  .modal-header {
+    background: linear-gradient(135deg,#0d1117,#111a2b);
+    border-bottom:2px solid var(--accent);
+    padding:16px 16px 12px;
+    display:flex; align-items:center; justify-content:space-between;
+  }
+  .modal-title {
+    font-family:'Rajdhani',sans-serif;
+    font-size:18px; font-weight:700; color:#fff; letter-spacing:2px;
+  }
+  .btn-close {
+    background:rgba(230,57,70,.15); border:1px solid rgba(230,57,70,.3);
+    color:var(--red); border-radius:6px;
+    width:32px; height:32px; font-size:18px;
+    cursor:pointer; display:flex; align-items:center; justify-content:center;
+  }
+  .modal-body { padding:16px; }
+
+  /* PHOTO UPLOAD */
+  .photo-upload-area {
+    border:2px dashed var(--border); border-radius:10px;
+    padding:16px; text-align:center; cursor:pointer;
+    transition:border-color .2s, background .2s;
+    position:relative; overflow:hidden; margin-bottom:16px;
+  }
+  .photo-upload-area:hover { border-color:var(--blue); background:rgba(67,97,238,.05); }
+  .photo-upload-area input[type=file] { position:absolute; inset:0; opacity:0; cursor:pointer; width:100%; height:100%; }
+  .upload-icon { font-size:32px; margin-bottom:6px; opacity:.5; }
+  .upload-label { font-family:'Share Tech Mono',monospace; font-size:11px; color:var(--muted); }
+
+  /* GALERIA NO FORMULÁRIO */
+  .gallery-section { margin-bottom:16px; }
+  .gallery-section-title {
+    font-family:'Rajdhani',sans-serif; font-size:12px; font-weight:600;
+    color:var(--muted); letter-spacing:1.5px; text-transform:uppercase;
+    margin-bottom:8px; display:flex; align-items:center; justify-content:space-between;
+  }
+  .gallery-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:8px; }
+  .gallery-thumb {
+    position:relative; aspect-ratio:1; border-radius:6px; overflow:hidden;
+    border:2px solid var(--border); cursor:pointer; transition:border-color .2s;
+  }
+  .gallery-thumb:hover { border-color:var(--accent); }
+  .gallery-thumb img { width:100%; height:100%; object-fit:cover; display:block; }
+  .gallery-thumb .main-badge {
+    position:absolute; top:3px; left:3px;
+    background:var(--accent); color:#fff;
+    font-size:8px; font-weight:700; font-family:'Share Tech Mono',monospace;
+    padding:1px 4px; border-radius:2px;
+  }
+  .gallery-thumb .del-photo-btn {
+    position:absolute; top:3px; right:3px;
+    background:rgba(0,0,0,.7); border:none; color:#fff;
+    width:20px; height:20px; border-radius:50%;
+    font-size:11px; cursor:pointer; display:flex; align-items:center; justify-content:center;
+  }
+  .gallery-thumb .set-main-btn {
+    position:absolute; bottom:3px; left:0; right:0;
+    background:rgba(67,97,238,.85); border:none; color:#fff;
+    font-size:9px; font-family:'Share Tech Mono',monospace;
+    padding:3px; cursor:pointer; text-align:center;
+  }
+  .btn-add-photo {
+    width:100%; padding:10px;
+    background:rgba(67,97,238,.1); border:1px dashed rgba(67,97,238,.4);
+    color:var(--blue); border-radius:6px;
+    font-family:'Rajdhani',sans-serif; font-size:13px; font-weight:600;
+    cursor:pointer; display:flex; align-items:center; justify-content:center;
+    gap:6px; transition:background .2s; position:relative; overflow:hidden;
+  }
+  .btn-add-photo input[type=file] { position:absolute; inset:0; opacity:0; cursor:pointer; }
+  .btn-add-photo:hover { background:rgba(67,97,238,.2); }
+
+  /* FORM */
+  .form-group { margin-bottom:14px; }
+  .form-label {
+    display:block; font-family:'Rajdhani',sans-serif;
+    font-size:12px; font-weight:600;
+    color:var(--muted); letter-spacing:1.5px; text-transform:uppercase; margin-bottom:5px;
+  }
+  .form-input, .form-select, .form-textarea {
+    width:100%; background:var(--card);
+    border:1px solid var(--border); border-radius:6px;
+    padding:10px 12px; color:var(--text);
+    font-family:'Barlow',sans-serif; font-size:14px;
+    outline:none; transition:border-color .2s, box-shadow .2s;
+  }
+  .form-input::placeholder, .form-textarea::placeholder { color:var(--muted); }
+  .form-input:focus, .form-select:focus, .form-textarea:focus {
+    border-color:var(--blue); box-shadow:0 0 0 2px rgba(67,97,238,.2);
+  }
+  .form-select {
+    appearance:none;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%236b7a9f' stroke-width='2' fill='none'/%3E%3C/svg%3E");
+    background-repeat:no-repeat; background-position:right 12px center;
+  }
+  .form-select option { background:var(--card); }
+  .form-textarea { resize:vertical; min-height:80px; }
+  .form-row { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .modal-footer { padding:14px 16px; border-top:1px solid var(--border); display:flex; gap:10px; }
+  .btn-cancel {
+    flex:1; padding:12px; background:none; border:1px solid var(--border);
+    color:var(--muted); border-radius:8px;
+    font-family:'Rajdhani',sans-serif; font-size:15px; font-weight:600; cursor:pointer;
+  }
+  .btn-cancel:hover { border-color:var(--red); color:var(--red); }
+  .btn-save {
+    flex:2; padding:12px; background:var(--accent); border:none;
+    color:#fff; border-radius:8px;
+    font-family:'Rajdhani',sans-serif; font-size:15px; font-weight:700;
+    letter-spacing:1px; cursor:pointer;
+    box-shadow:0 4px 15px rgba(230,57,70,.3);
+  }
+  .btn-save:active { transform:scale(.97); }
+  .btn-save:disabled { opacity:.5; cursor:wait; }
+
+  /* TOAST */
+  .toast {
+    position:fixed; bottom:80px; left:50%;
+    transform:translateX(-50%) translateY(20px);
+    background:var(--card); border:1px solid var(--border);
+    border-radius:8px; padding:10px 20px;
+    font-family:'Share Tech Mono',monospace; font-size:12px;
+    color:var(--text); opacity:0;
+    transition:opacity .3s, transform .3s;
+    z-index:500; pointer-events:none; white-space:nowrap;
+  }
+  .toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+
+  /* VIEW MODAL */
+  .view-gallery {
+    position:relative; margin-bottom:14px; border-radius:8px; overflow:hidden;
+    background:#0a0c10; min-height:180px;
+  }
+  .view-gallery-main { width:100%; max-height:240px; object-fit:cover; display:block; }
+  .view-gallery-placeholder {
+    width:100%; height:180px;
+    background:linear-gradient(135deg,#1a2340,#0f1620);
+    display:flex; align-items:center; justify-content:center;
+    font-size:60px; border:2px dashed var(--border); border-radius:8px; margin-bottom:14px;
+  }
+  .view-thumbs {
+    display:flex; gap:6px; padding:6px;
+    background:rgba(0,0,0,.4); flex-wrap:nowrap; overflow-x:auto;
+  }
+  .view-thumbs::-webkit-scrollbar { height:3px; }
+  .view-thumbs::-webkit-scrollbar-thumb { background:var(--border); border-radius:2px; }
+  .view-thumb {
+    width:52px; height:52px; flex-shrink:0; object-fit:cover; border-radius:4px;
+    border:2px solid transparent; cursor:pointer; transition:border-color .2s, opacity .2s; opacity:.65;
+  }
+  .view-thumb.active { border-color:var(--accent); opacity:1; }
+  .gallery-counter {
+    position:absolute; top:8px; right:8px;
+    background:rgba(0,0,0,.6); color:#fff;
+    font-family:'Share Tech Mono',monospace; font-size:10px;
+    padding:2px 7px; border-radius:10px;
+  }
+  .gallery-prev, .gallery-next {
+    position:absolute; top:50%; transform:translateY(-50%);
+    background:rgba(0,0,0,.55); border:none; color:#fff;
+    width:32px; height:32px; border-radius:50%;
+    font-size:16px; cursor:pointer; display:flex;
+    align-items:center; justify-content:center; z-index:2;
+  }
+  .gallery-prev { left:8px; }
+  .gallery-next { right:8px; }
+  .gallery-prev:hover, .gallery-next:hover { background:rgba(230,57,70,.7); }
+  .view-field { margin-bottom:12px; }
+  .view-label {
+    font-family:'Share Tech Mono',monospace; font-size:10px; color:var(--muted);
+    letter-spacing:2px; text-transform:uppercase; margin-bottom:3px;
+  }
+  .view-value {
+    font-size:15px; color:var(--text); background:var(--card);
+    border:1px solid var(--border); border-radius:6px;
+    padding:9px 12px; min-height:36px; word-break:break-word;
+  }
+  .view-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .share-btn-big {
+    width:100%; padding:14px; background:#25d366; border:none;
+    color:#fff; border-radius:10px;
+    font-family:'Rajdhani',sans-serif; font-size:17px; font-weight:700;
+    letter-spacing:1px; cursor:pointer; margin-top:8px;
+    display:flex; align-items:center; justify-content:center; gap:8px;
+    box-shadow:0 4px 15px rgba(37,211,102,.3);
+  }
+  .btn-gen-card {
+    width:100%; padding:12px; margin-top:8px;
+    background:rgba(67,97,238,.15); border:1px solid rgba(67,97,238,.4);
+    color:#8eb4f8; border-radius:10px;
+    font-family:'Rajdhani',sans-serif; font-size:15px; font-weight:700;
+    letter-spacing:1px; cursor:pointer;
+    display:flex; align-items:center; justify-content:center; gap:8px;
+  }
+
+  /* CARD PREVIEW */
+  .card-preview-overlay {
+    display:none; position:fixed; inset:0;
+    background:rgba(5,7,12,.96); z-index:300; overflow-y:auto;
+  }
+  .card-preview-overlay.open { display:flex; flex-direction:column; align-items:center; padding:20px 14px; }
+  .card-preview-title {
+    font-family:'Rajdhani',sans-serif; font-size:16px; font-weight:700;
+    color:var(--muted); letter-spacing:2px; text-transform:uppercase;
+    margin-bottom:14px; text-align:center;
+  }
+  #cardCanvas { width:100%; max-width:420px; border-radius:12px; border:1px solid var(--border); box-shadow:0 8px 40px rgba(0,0,0,.6); }
+  .preview-actions { display:flex; gap:10px; margin-top:16px; width:100%; max-width:420px; }
+  .btn-download {
+    flex:1; padding:13px; background:var(--blue); border:none;
+    color:#fff; border-radius:10px; font-family:'Rajdhani',sans-serif;
+    font-size:15px; font-weight:700; cursor:pointer;
+  }
+  .btn-wa-send {
+    flex:1; padding:13px; background:#25d366; border:none;
+    color:#fff; border-radius:10px; font-family:'Rajdhani',sans-serif;
+    font-size:15px; font-weight:700; cursor:pointer;
+    display:flex; align-items:center; justify-content:center; gap:6px;
+  }
+  .btn-preview-close {
+    margin-top:12px; width:100%; max-width:420px;
+    padding:12px; background:none; border:1px solid var(--border);
+    color:var(--muted); border-radius:10px;
+    font-family:'Rajdhani',sans-serif; font-size:14px; font-weight:600; cursor:pointer;
+  }
+  .preview-info {
+    font-family:'Share Tech Mono',monospace; font-size:10px;
+    color:var(--muted); text-align:center; margin-top:8px;
+    max-width:420px; line-height:1.6;
+  }
+
+  /* LOADING OVERLAY */
+  #loadingOverlay {
+    display:flex; position:fixed; inset:0; background:var(--bg);
+    z-index:9999; align-items:center; justify-content:center; flex-direction:column; gap:16px;
+  }
+  .spinner {
+    width:36px; height:36px; border:3px solid var(--border);
+    border-top-color:var(--accent); border-radius:50%;
+    animation:spin .8s linear infinite;
+  }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  .loading-txt {
+    font-family:'Share Tech Mono',monospace; font-size:11px; color:var(--muted); letter-spacing:2px;
+  }
+</style>
+</head>
+<body>
+
+<!-- LOADING -->
+<div id="loadingOverlay">
+  <div class="spinner"></div>
+  <div class="loading-txt">CONECTANDO...</div>
+</div>
+
+<!-- ══════════ LOGIN SCREEN ══════════ -->
+<div id="loginScreen">
+  <div class="login-logo">
+    <div class="badge-pol">SISP</div>
+    <div class="title">SISPOL</div>
+    <div class="sub">▸ SISTEMA DE CONTROLE DE SUSPEITOS</div>
+  </div>
+  <div class="login-card">
+    <h2>🔐 ACESSO RESTRITO</h2>
+    <div class="login-field">
+      <label>E-mail</label>
+      <input type="email" id="loginEmail" placeholder="seu@email.com" autocomplete="username">
+    </div>
+    <div class="login-field">
+      <label>Senha</label>
+      <input type="password" id="loginPass" placeholder="••••••••" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()">
+    </div>
+    <button class="btn-login" onclick="doLogin()" id="btnLoginAction">ENTRAR</button>
+    <div class="login-error" id="loginError"></div>
+  </div>
+</div>
+
+<!-- ══════════ APP SCREEN ══════════ -->
+<div id="appScreen">
+
+<header>
+  <div class="header-top">
+    <span class="badge-pol">SISP</span>
+    <div style="flex:1">
+      <div class="header-title">SISPOL</div>
+      <div class="header-sub"><span class="sync-indicator"></span>ONLINE — DADOS COMPARTILHADOS</div>
+    </div>
+    <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;">
+      <div style="display:flex;gap:6px;">
+        <button onclick="exportarTodos()" style="background:rgba(67,97,238,.2);border:1px solid rgba(67,97,238,.4);color:#8eb4f8;border-radius:6px;padding:6px 10px;font-size:11px;font-family:'Rajdhani',sans-serif;font-weight:700;cursor:pointer;letter-spacing:1px;">📤 EXP</button>
+        <label style="background:rgba(45,198,83,.15);border:1px solid rgba(45,198,83,.35);color:var(--green);border-radius:6px;padding:6px 10px;font-size:11px;font-family:'Rajdhani',sans-serif;font-weight:700;cursor:pointer;letter-spacing:1px;position:relative;overflow:hidden;">
+          📥 IMP
+          <input type="file" accept=".json" onchange="importarRegistros(event)" style="position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;">
+        </label>
+        <button class="btn-logout" onclick="doLogout()">SAIR</button>
+      </div>
+      <div class="user-badge" id="userBadge"></div>
+    </div>
+  </div>
+</header>
+
+<div class="search-wrap">
+  <div class="search-box">
+    <input class="search-input" type="text" id="searchInput" placeholder="🔍  Buscar por nome, CPF, crime..." oninput="renderCards()">
+    <button class="btn-add" onclick="openAddModal()" title="Novo registro">＋</button>
+  </div>
+  <div class="search-stats" id="searchStats"></div>
+</div>
+
+<main id="cardsContainer"></main>
+<div class="toast" id="toast"></div>
+
+<!-- ══════════ ADD/EDIT MODAL ══════════ -->
+<div class="overlay" id="modalOverlay">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title" id="modalTitle">NOVO REGISTRO</span>
+      <button class="btn-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="gallery-section">
+        <div class="gallery-section-title">
+          <span>📷 FOTOS DO SUSPEITO</span>
+          <span id="photoCountLabel" style="color:var(--accent2);font-size:11px;"></span>
+        </div>
+        <div class="gallery-grid" id="editGalleryGrid"></div>
+        <label class="btn-add-photo">
+          <input type="file" accept="image/*" multiple id="photoInput" onchange="handlePhotos(event)">
+          <span>＋ ADICIONAR FOTO(S)</span>
+          <span style="font-size:10px;color:var(--muted)">JPG, PNG — máx. 5MB cada</span>
+        </label>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Status</label>
+          <select class="form-select" id="fStatus">
+            <option value="suspeito">Suspeito</option>
+            <option value="foragido">Foragido</option>
+            <option value="detido">Detido</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Nível de perigo</label>
+          <select class="form-select" id="fPerigo">
+            <option value="Baixa">Baixa</option>
+            <option value="Média">Média</option>
+            <option value="Alta">Alta</option>
+            <option value="Extrema">Extrema</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Nome completo</label>
+        <input class="form-input" type="text" id="fNome" placeholder="Nome completo">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Alcunha / Apelido</label>
+        <input class="form-input" type="text" id="fAlcunha" placeholder="ex: Zé do Morro">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">CPF</label>
+          <input class="form-input" type="text" id="fCpf" placeholder="000.000.000-00" maxlength="14" oninput="maskCpf(this)">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Data de nasc. <span id="idadeLabel" style="color:var(--accent2);font-size:11px;margin-left:4px;font-family:'Share Tech Mono',monospace;"></span></label>
+          <input class="form-input" type="date" id="fNasc" oninput="calcIdade(this.value)">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">RG</label>
+          <input class="form-input" type="text" id="fRg" placeholder="0000000">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Telefone</label>
+          <input class="form-input" type="tel" id="fTel" placeholder="(48) 99999-9999">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Crime(s) / Mandado</label>
+        <input class="form-input" type="text" id="fCrime" placeholder="ex: Roubo, Tráfico, Homicídio">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Último endereço conhecido</label>
+        <input class="form-input" type="text" id="fEndereco" placeholder="Rua, bairro, cidade">
+      </div>
+      <div class="form-group">
+        <label class="form-label">📍 Localização / Ponto de referência</label>
+        <input class="form-input" type="text" id="fLocalizacao" placeholder="ex: Ponto de avistamento, bairro">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Veículo</label>
+        <input class="form-input" type="text" id="fVeiculo" placeholder="Marca, modelo, placa">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Tatuagens / Marcas</label>
+        <input class="form-input" type="text" id="fTatuagem" placeholder="Descreva marcas físicas">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Observações</label>
+        <textarea class="form-textarea" id="fObs" placeholder="Informações adicionais, vínculos, avisos..."></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="closeModal()">CANCELAR</button>
+      <button class="btn-save" id="btnSave" onclick="saveSuspect()">💾 SALVAR REGISTRO</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ VIEW MODAL ══════════ -->
+<div class="overlay" id="viewOverlay">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">FICHA DO SUSPEITO</span>
+      <button class="btn-close" onclick="closeView()">✕</button>
+    </div>
+    <div class="modal-body" id="viewBody"></div>
+    <div class="modal-footer" style="flex-direction:column;gap:8px;">
+      <div style="display:flex;gap:10px;width:100%;">
+        <button class="btn-cancel" style="flex:1" onclick="editFromView()">✏️ EDITAR</button>
+        <button class="btn-cancel" style="flex:1;border-color:var(--blue);color:#8eb4f8" onclick="exportarSuspeito(viewId)">💾 EXPORTAR</button>
+        <button class="btn-cancel" style="flex:1;border-color:var(--red);color:var(--red)" onclick="deleteFromView()">🗑️ EXCLUIR</button>
+      </div>
+      <button class="share-btn-big" onclick="shareWhatsApp()">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="white"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/><path d="M12 2C6.48 2 2 6.48 2 12c0 1.85.5 3.58 1.38 5.06L2 22l5.12-1.35C8.5 21.53 10.22 22 12 22c5.52 0 10-4.48 10-10S17.52 2 12 2zm0 18c-1.71 0-3.31-.45-4.7-1.24l-.34-.2-3.04.8.82-2.97-.22-.36C3.45 14.95 3 13.52 3 12 3 7.03 7.03 3 12 3s9 4.03 9 9-4.03 9-9 9z"/></svg>
+        COMPARTILHAR TEXTO NO WHATSAPP
+      </button>
+      <button class="btn-gen-card" onclick="openCardPreview()">🖼️ GERAR CARTÃO VISUAL (IMAGEM)</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ CARD PREVIEW MODAL ══════════ -->
+<div class="card-preview-overlay" id="cardPreviewOverlay">
+  <div class="card-preview-title">🖼️ CARTÃO VISUAL — PRONTO PARA COMPARTILHAR</div>
+  <canvas id="cardCanvas"></canvas>
+  <div class="preview-info" id="previewInfo"></div>
+  <div class="preview-actions">
+    <button class="btn-download" onclick="downloadCard()">⬇️ BAIXAR</button>
+    <button class="btn-wa-send" id="btnShareImg" onclick="shareImagem()">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="white"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/><path d="M12 2C6.48 2 2 6.48 2 12c0 1.85.5 3.58 1.38 5.06L2 22l5.12-1.35C8.5 21.53 10.22 22 12 22c5.52 0 10-4.48 10-10S17.52 2 12 2zm0 18c-1.71 0-3.31-.45-4.7-1.24l-.34-.2-3.04.8.82-2.97-.22-.36C3.45 14.95 3 13.52 3 12 3 7.03 7.03 3 12 3s9 4.03 9 9-4.03 9-9 9z"/></svg>
+      COMPARTILHAR IMAGEM
+    </button>
+  </div>
+  <button class="btn-preview-close" onclick="closeCardPreview()">✕ FECHAR</button>
+</div>
+
+</div><!-- /appScreen -->
+
+<!-- ══════════════════════════════════════════════════════════
+     FIREBASE SDK
+══════════════════════════════════════════════════════════ -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {
+  getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {
+  getFirestore, collection, onSnapshot, doc, setDoc, deleteDoc, getDocs
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+// ══ CONFIG FIREBASE ══
+const firebaseConfig = {
+  apiKey: "AIzaSyCwtZUkmWgvHsMbVuEnvZE7yNsl3IoSs04",
+  authDomain: "sispol-8f8f6.firebaseapp.com",
+  projectId: "sispol-8f8f6",
+  storageBucket: "sispol-8f8f6.firebasestorage.app",
+  messagingSenderId: "467818603346",
+  appId: "1:467818603346:web:17174bcbeee3dca843508b"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+const COLLECTION = 'suspects';
+
+// ══ Expõe funções para o HTML ══
+window._fbAuth = auth;
+window._fbDb = db;
+window._fbSignIn = signInWithEmailAndPassword;
+window._fbSignOut = signOut;
+window._fbSetDoc = setDoc;
+window._fbDeleteDoc = deleteDoc;
+window._fbDoc = doc;
+window._fbCollection = collection;
+window._fbGetDocs = getDocs;
+window.COLLECTION = COLLECTION;
+
+// ══ Auth state observer ══
+onAuthStateChanged(auth, user => {
+  document.getElementById('loadingOverlay').style.display = 'none';
+  if (user) {
+    document.getElementById('loginScreen').style.display = 'none';
+    document.getElementById('appScreen').style.display = 'block';
+    document.getElementById('userBadge').textContent = '👮 ' + user.email;
+    startRealtimeListener();
+  } else {
+    document.getElementById('loginScreen').style.display = 'flex';
+    document.getElementById('appScreen').style.display = 'none';
+    if (window._unsubscribe) window._unsubscribe();
+  }
+});
+
+// ══ Listener em tempo real ══
+function startRealtimeListener() {
+  if (window._unsubscribe) window._unsubscribe();
+  const col = collection(db, COLLECTION);
+  window._unsubscribe = onSnapshot(col, snapshot => {
+    window.suspects = [];
+    snapshot.forEach(d => window.suspects.push({ ...d.data(), _docId: d.id }));
+    window.suspects.sort((a,b) => (b.created||0) - (a.created||0));
+    if (typeof window.renderCards === 'function') window.renderCards();
+  }, err => {
+    console.error('Firestore error:', err);
+    window.showToast('⚠️ Erro de conexão com o banco de dados');
+  });
+}
+</script>
+
+<!-- ══════════════════════════════════════════════════════════
+     APP LOGIC
+══════════════════════════════════════════════════════════ -->
+<script>
+// ══ Estado ══
+window.suspects = [];
+let editId = null;
+let viewId = null;
+let currentPhotos = [];
+let cardDataUrl = null;
+let viewGalleryIndex = 0;
+
+// ══ AUTH ══
+async function doLogin() {
+  const email = document.getElementById('loginEmail').value.trim();
+  const pass  = document.getElementById('loginPass').value;
+  const errEl = document.getElementById('loginError');
+  const btn   = document.getElementById('btnLoginAction');
+  errEl.style.display = 'none';
+  if (!email || !pass) { errEl.textContent = '⚠️ Preencha e-mail e senha.'; errEl.style.display = 'block'; return; }
+  btn.textContent = 'AGUARDE...'; btn.disabled = true;
+  try {
+    await window._fbSignIn(window._fbAuth, email, pass);
+  } catch(e) {
+    const msgs = {
+      'auth/user-not-found': 'Usuário não encontrado.',
+      'auth/wrong-password': 'Senha incorreta.',
+      'auth/invalid-email': 'E-mail inválido.',
+      'auth/invalid-credential': 'E-mail ou senha inválidos.',
+      'auth/too-many-requests': 'Muitas tentativas. Tente mais tarde.'
+    };
+    errEl.textContent = '❌ ' + (msgs[e.code] || 'Erro ao entrar: ' + e.message);
+    errEl.style.display = 'block';
+  }
+  btn.textContent = 'ENTRAR'; btn.disabled = false;
+}
+window.doLogin = doLogin;
+
+async function doLogout() {
+  if (!confirm('Sair do sistema?')) return;
+  await window._fbSignOut(window._fbAuth);
+}
+window.doLogout = doLogout;
+
+// ══ FIRESTORE CRUD ══
+async function fbSave(record) {
+  const docId = String(record.id);
+  await window._fbSetDoc(window._fbDoc(window._fbDb, window.COLLECTION, docId), record);
+}
+
+async function fbDelete(id) {
+  await window._fbDeleteDoc(window._fbDoc(window._fbDb, window.COLLECTION, String(id)));
+}
+
+// ══ HELPERS ══
+function statusLabel(s) { return {foragido:'FORAGIDO', suspeito:'SUSPEITO', detido:'DETIDO'}[s] || s.toUpperCase(); }
+function badgeClass(s)   { return {foragido:'badge-foragido', suspeito:'badge-suspeito', detido:'badge-detido'}[s] || 'badge-crime'; }
+function formatDate(d) {
+  if (!d) return '—';
+  const [y,m,day] = d.split('-');
+  return `${day}/${m}/${y}`;
+}
+function calcIdadeTexto(nasc) {
+  if (!nasc) return '';
+  const n = new Date(nasc), h = new Date();
+  let idade = h.getFullYear() - n.getFullYear();
+  const m = h.getMonth() - n.getMonth();
+  if (m < 0 || (m === 0 && h.getDate() < n.getDate())) idade--;
+  return idade >= 0 ? `${idade} anos` : '';
+}
+function calcIdadeStr(nasc) {
+  if (!nasc) return '';
+  const n = new Date(nasc), h = new Date();
+  let idade = h.getFullYear() - n.getFullYear();
+  const m = h.getMonth() - n.getMonth();
+  if (m < 0 || (m === 0 && h.getDate() < n.getDate())) idade--;
+  return idade >= 0 ? ` <span style="color:var(--accent2);font-size:12px;font-family:'Share Tech Mono',monospace;">(${idade} anos)</span>` : '';
+}
+function maskCpf(el) {
+  let v = el.value.replace(/\D/g,'');
+  if (v.length <= 11) {
+    v = v.replace(/(\d{3})(\d)/,'$1.$2')
+         .replace(/(\d{3})\.(\d{3})(\d)/,'$1.$2.$3')
+         .replace(/(\d{3})\.(\d{3})\.(\d{3})(\d)/,'$1.$2.$3-$4');
+  }
+  el.value = v;
+}
+window.maskCpf = maskCpf;
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+window.showToast = showToast;
+
+// ══ RENDER CARDS ══
+function renderCards() {
+  const q = (document.getElementById('searchInput')?.value || '').toLowerCase().trim();
+  const container = document.getElementById('cardsContainer');
+  const stats = document.getElementById('searchStats');
+  if (!container) return;
+
+  let list = window.suspects;
+  if (q) {
+    list = window.suspects.filter(s =>
+      [s.nome,s.alcunha,s.cpf,s.rg,s.tel,s.crime,s.endereco,s.veiculo,s.tatuagem,s.obs,s.status]
+      .some(v => v && v.toLowerCase().includes(q))
+    );
+  }
+
+  if (stats) stats.innerHTML = `<span>${list.length}</span> / ${window.suspects.length} registros`;
+
+  if (list.length === 0) {
+    container.innerHTML = `
+      <div class="empty-state">
+        <div class="icon">🔎</div>
+        <p>NENHUM REGISTRO ENCONTRADO<br>${q ? 'Tente outros termos de busca.' : 'Toque em + para adicionar o primeiro registro.'}</p>
+      </div>`;
+    return;
+  }
+
+  container.innerHTML = list.map(s => {
+    const mainPhoto = s.photos && s.photos.length > 0 ? s.photos[0] : null;
+    const photoCount = s.photos ? s.photos.length : 0;
+    return `
+    <div class="suspect-card" onclick="openView(${s.id})">
+      <div class="card-header">
+        <div class="photo-wrap">
+          ${mainPhoto ? `<img src="${mainPhoto}" alt="foto">` : `<div class="photo-placeholder">👤</div>`}
+          ${photoCount > 1 ? `<div class="photo-count-badge" style="display:block">📷${photoCount}</div>` : ''}
+          <span class="status-dot ${s.status}"></span>
+        </div>
+        <div class="card-info">
+          <div class="card-name">${s.nome || '—'}</div>
+          <div class="card-alcunha">${s.alcunha || ''}</div>
+          <div class="card-badges">
+            <span class="badge ${badgeClass(s.status)}">${statusLabel(s.status)}</span>
+            ${s.crime ? s.crime.split(',').slice(0,2).map(c=>`<span class="badge badge-crime">${c.trim()}</span>`).join('') : ''}
+          </div>
+          <div class="card-meta">
+            <div class="meta-item">CPF <strong>${s.cpf||'—'}</strong></div>
+            <div class="meta-item">RG <strong>${s.rg||'—'}</strong></div>
+            ${s.nasc ? `<div class="meta-item">Nasc. <strong>${formatDate(s.nasc)}</strong> <span style="color:var(--accent2);font-size:10px">(${calcIdadeTexto(s.nasc)})</span></div>` : ''}
+            <div class="meta-item" style="grid-column:span 2">📍 ${s.endereco||'—'}</div>
+          </div>
+        </div>
+      </div>
+      <div class="card-actions">
+        <button class="btn-edit"  onclick="event.stopPropagation();openEdit(${s.id})">✏️ Editar</button>
+        <button class="btn-share" onclick="event.stopPropagation();shareCard(${s.id})">📤 WhatsApp</button>
+        <button style="color:#8eb4f8" onclick="event.stopPropagation();exportarSuspeito(${s.id})">💾 Exportar</button>
+        <button class="btn-del"   onclick="event.stopPropagation();deleteSuspect(${s.id})">🗑️ Excluir</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+window.renderCards = renderCards;
+
+// ══ VIEW MODAL ══
+function openView(id) {
+  const s = window.suspects.find(x => x.id === id);
+  if (!s) return;
+  viewId = id; viewGalleryIndex = 0;
+  renderViewBody(s);
+  document.getElementById('viewOverlay').classList.add('open');
+}
+window.openView = openView;
+
+function renderViewBody(s) {
+  const photos = s.photos && s.photos.length > 0 ? s.photos : [];
+  const body = document.getElementById('viewBody');
+  let galleryHtml = '';
+  if (photos.length > 0) {
+    galleryHtml = `
+      <div class="view-gallery" id="viewGallery">
+        <img class="view-gallery-main" id="viewMainPhoto" src="${photos[viewGalleryIndex]}" alt="foto">
+        ${photos.length > 1 ? `
+          <div class="gallery-counter" id="galleryCounter">${viewGalleryIndex+1}/${photos.length}</div>
+          <button class="gallery-prev" onclick="galleryNav(-1)">‹</button>
+          <button class="gallery-next" onclick="galleryNav(1)">›</button>
+          <div class="view-thumbs" id="viewThumbs">
+            ${photos.map((p,i)=>`<img class="view-thumb ${i===viewGalleryIndex?'active':''}" src="${p}" onclick="galleryGoTo(${i})" data-idx="${i}">`).join('')}
+          </div>
+        ` : ''}
+      </div>`;
+  } else {
+    galleryHtml = `<div class="view-gallery-placeholder">👤</div>`;
+  }
+  body.innerHTML = `
+    ${galleryHtml}
+    ${photos.length > 1 ? `<div style="margin-bottom:12px;"><span class="badge" style="background:rgba(67,97,238,.15);color:#8eb4f8;border:1px solid rgba(67,97,238,.35);font-size:12px;padding:4px 12px">📷 ${photos.length} fotos</span></div>` : ''}
+    <div class="view-field"><div class="view-label">Nome Completo</div><div class="view-value">${s.nome||'—'}</div></div>
+    <div class="view-field"><div class="view-label">Alcunha</div><div class="view-value">${s.alcunha||'—'}</div></div>
+    <div class="view-grid">
+      <div class="view-field"><div class="view-label">CPF</div><div class="view-value">${s.cpf||'—'}</div></div>
+      <div class="view-field"><div class="view-label">RG</div><div class="view-value">${s.rg||'—'}</div></div>
+      <div class="view-field"><div class="view-label">Nascimento</div><div class="view-value">${s.nasc ? formatDate(s.nasc) + calcIdadeStr(s.nasc) : '—'}</div></div>
+      <div class="view-field"><div class="view-label">Telefone</div><div class="view-value">${s.tel||'—'}</div></div>
+    </div>
+    <div class="view-field"><div class="view-label">Crime / Mandado</div><div class="view-value">${s.crime||'—'}</div></div>
+    <div class="view-field"><div class="view-label">Endereço</div><div class="view-value">${s.endereco||'—'}</div></div>
+    ${s.localizacao ? `<div class="view-field"><div class="view-label">📍 Localização</div><div class="view-value">${s.localizacao}</div></div>` : ''}
+    <div class="view-field"><div class="view-label">Veículo</div><div class="view-value">${s.veiculo||'—'}</div></div>
+    <div class="view-field"><div class="view-label">Tatuagens / Marcas</div><div class="view-value">${s.tatuagem||'—'}</div></div>
+    <div class="view-field"><div class="view-label">Observações</div><div class="view-value">${s.obs||'—'}</div></div>
+  `;
+}
+
+function galleryNav(dir) {
+  const s = window.suspects.find(x => x.id === viewId);
+  if (!s || !s.photos) return;
+  viewGalleryIndex = (viewGalleryIndex + dir + s.photos.length) % s.photos.length;
+  galleryGoTo(viewGalleryIndex);
+}
+window.galleryNav = galleryNav;
+
+function galleryGoTo(idx) {
+  const s = window.suspects.find(x => x.id === viewId);
+  if (!s || !s.photos) return;
+  viewGalleryIndex = idx;
+  const mainImg = document.getElementById('viewMainPhoto');
+  if (mainImg) mainImg.src = s.photos[idx];
+  const counter = document.getElementById('galleryCounter');
+  if (counter) counter.textContent = `${idx+1}/${s.photos.length}`;
+  document.querySelectorAll('.view-thumb').forEach((el, i) => el.classList.toggle('active', i === idx));
+}
+window.galleryGoTo = galleryGoTo;
+
+function closeView() { document.getElementById('viewOverlay').classList.remove('open'); }
+window.closeView = closeView;
+function editFromView() { closeView(); openEdit(viewId); }
+window.editFromView = editFromView;
+function deleteFromView() { closeView(); deleteSuspect(viewId); }
+window.deleteFromView = deleteFromView;
+function shareWhatsApp() { shareCard(viewId); }
+window.shareWhatsApp = shareWhatsApp;
+
+// ══ ADD / EDIT MODAL ══
+function openAddModal() {
+  editId = null; currentPhotos = [];
+  document.getElementById('modalTitle').textContent = 'NOVO REGISTRO';
+  clearForm(); renderEditGallery();
+  document.getElementById('modalOverlay').classList.add('open');
+}
+window.openAddModal = openAddModal;
+
+function openEdit(id) {
+  const s = window.suspects.find(x => x.id === id);
+  if (!s) return;
+  editId = id;
+  currentPhotos = s.photos ? [...s.photos] : (s.photo ? [s.photo] : []);
+  document.getElementById('modalTitle').textContent = 'EDITAR REGISTRO';
+  populateForm(s); renderEditGallery();
+  document.getElementById('modalOverlay').classList.add('open');
+}
+window.openEdit = openEdit;
+
+function closeModal() { document.getElementById('modalOverlay').classList.remove('open'); }
+window.closeModal = closeModal;
+
+function clearForm() {
+  ['fNome','fAlcunha','fCpf','fRg','fTel','fCrime','fEndereco','fLocalizacao','fVeiculo','fTatuagem','fObs'].forEach(id => {
+    const el = document.getElementById(id); if (el) el.value = '';
+  });
+  document.getElementById('fNasc').value = '';
+  document.getElementById('fStatus').value = 'suspeito';
+  document.getElementById('fPerigo').value = 'Média';
+  document.getElementById('idadeLabel').textContent = '';
+}
+
+function calcIdade(val) {
+  const lbl = document.getElementById('idadeLabel');
+  if (!val) { lbl.textContent = ''; return; }
+  const nasc = new Date(val), hoje = new Date();
+  let idade = hoje.getFullYear() - nasc.getFullYear();
+  const m = hoje.getMonth() - nasc.getMonth();
+  if (m < 0 || (m === 0 && hoje.getDate() < nasc.getDate())) idade--;
+  lbl.textContent = idade >= 0 ? `— ${idade} anos` : '';
+}
+window.calcIdade = calcIdade;
+
+function populateForm(s) {
+  document.getElementById('fNome').value = s.nome||'';
+  document.getElementById('fAlcunha').value = s.alcunha||'';
+  document.getElementById('fCpf').value = s.cpf||'';
+  document.getElementById('fRg').value = s.rg||'';
+  document.getElementById('fTel').value = s.tel||'';
+  document.getElementById('fNasc').value = s.nasc||'';
+  document.getElementById('fStatus').value = s.status||'suspeito';
+  document.getElementById('fPerigo').value = s.perigo||'Média';
+  document.getElementById('fCrime').value = s.crime||'';
+  document.getElementById('fEndereco').value = s.endereco||'';
+  document.getElementById('fLocalizacao').value = s.localizacao||'';
+  document.getElementById('fVeiculo').value = s.veiculo||'';
+  document.getElementById('fTatuagem').value = s.tatuagem||'';
+  document.getElementById('fObs').value = s.obs||'';
+  calcIdade(s.nasc||'');
+}
+
+function renderEditGallery() {
+  const grid = document.getElementById('editGalleryGrid');
+  const label = document.getElementById('photoCountLabel');
+  label.textContent = currentPhotos.length > 0 ? `${currentPhotos.length} foto(s)` : '';
+  if (currentPhotos.length === 0) { grid.innerHTML = ''; return; }
+  grid.innerHTML = currentPhotos.map((p, i) => `
+    <div class="gallery-thumb">
+      <img src="${p}" alt="foto ${i+1}">
+      ${i === 0 ? '<span class="main-badge">PRINCIPAL</span>' : ''}
+      <button class="del-photo-btn" onclick="removePhoto(${i})" title="Remover">✕</button>
+      ${i > 0 ? `<button class="set-main-btn" onclick="setMainPhoto(${i})">★ Principal</button>` : ''}
+    </div>
+  `).join('');
+}
+
+function handlePhotos(e) {
+  const files = Array.from(e.target.files);
+  if (!files.length) return;
+  let loaded = 0;
+  files.forEach(file => {
+    if (file.size > 5 * 1024 * 1024) {
+      showToast(`⚠️ "${file.name}" muito grande (máx 5MB)`);
+      loaded++; if (loaded === files.length) renderEditGallery(); return;
+    }
+    const reader = new FileReader();
+    reader.onload = ev => {
+      currentPhotos.push(ev.target.result);
+      loaded++; if (loaded === files.length) renderEditGallery();
+    };
+    reader.readAsDataURL(file);
+  });
+  e.target.value = '';
+}
+window.handlePhotos = handlePhotos;
+
+function removePhoto(idx) { currentPhotos.splice(idx, 1); renderEditGallery(); }
+window.removePhoto = removePhoto;
+
+function setMainPhoto(idx) {
+  const [photo] = currentPhotos.splice(idx, 1);
+  currentPhotos.unshift(photo);
+  renderEditGallery();
+  showToast('✅ Foto principal definida');
+}
+window.setMainPhoto = setMainPhoto;
+
+async function saveSuspect() {
+  const nome = document.getElementById('fNome').value.trim();
+  if (!nome) { showToast('⚠️ Informe o nome do suspeito'); return; }
+  const btn = document.getElementById('btnSave');
+  btn.disabled = true; btn.textContent = '⏳ SALVANDO...';
+  const data = {
+    status: document.getElementById('fStatus').value,
+    perigo: document.getElementById('fPerigo').value,
+    nome: nome.toUpperCase(),
+    alcunha: document.getElementById('fAlcunha').value.trim(),
+    cpf: document.getElementById('fCpf').value.trim(),
+    rg: document.getElementById('fRg').value.trim(),
+    tel: document.getElementById('fTel').value.trim(),
+    nasc: document.getElementById('fNasc').value,
+    crime: document.getElementById('fCrime').value.trim(),
+    endereco: document.getElementById('fEndereco').value.trim(),
+    localizacao: document.getElementById('fLocalizacao').value.trim(),
+    veiculo: document.getElementById('fVeiculo').value.trim(),
+    tatuagem: document.getElementById('fTatuagem').value.trim(),
+    obs: document.getElementById('fObs').value.trim(),
+    photos: [...currentPhotos],
+    photo: currentPhotos[0] || null
+  };
+  try {
+    if (editId) {
+      const existing = window.suspects.find(x => x.id === editId);
+      const record = { ...existing, ...data };
+      await fbSave(record);
+      showToast('✅ Registro atualizado');
+    } else {
+      const record = { id: Date.now(), created: Date.now(), ...data };
+      await fbSave(record);
+      showToast('✅ Registro salvo');
+    }
+    closeModal();
+  } catch(e) {
+    showToast('❌ Erro ao salvar: ' + e.message);
+  }
+  btn.disabled = false; btn.textContent = '💾 SALVAR REGISTRO';
+}
+window.saveSuspect = saveSuspect;
+
+async function deleteSuspect(id) {
+  if (!confirm('Excluir este registro?')) return;
+  try {
+    await fbDelete(id);
+    showToast('🗑️ Registro excluído');
+  } catch(e) {
+    showToast('❌ Erro ao excluir: ' + e.message);
+  }
+}
+window.deleteSuspect = deleteSuspect;
+
+// ══ WHATSAPP ══
+function shareCard(id) {
+  const s = window.suspects.find(x => x.id === id);
+  if (!s) return;
+  window.open(`https://wa.me/?text=${encodeURIComponent(gerarTexto(s))}`, '_blank');
+}
+window.shareCard = shareCard;
+
+// ══ EXPORTAR / IMPORTAR ══
+function exportarSuspeito(id) {
+  const s = window.suspects.find(x => x.id === id);
+  if (!s) return;
+  const json = JSON.stringify([s], null, 2);
+  const blob = new Blob([json], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `sispol_${s.nome.replace(/\s+/g,'_').toLowerCase()}.json`;
+  a.click(); URL.revokeObjectURL(url);
+  showToast('💾 Arquivo salvo!');
+}
+window.exportarSuspeito = exportarSuspeito;
+
+function exportarTodos() {
+  if (window.suspects.length === 0) { showToast('⚠️ Nenhum registro para exportar'); return; }
+  const json = JSON.stringify(window.suspects, null, 2);
+  const blob = new Blob([json], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `sispol_backup_${new Date().toISOString().slice(0,10)}.json`;
+  a.click(); URL.revokeObjectURL(url);
+  showToast(`📤 ${window.suspects.length} registros exportados!`);
+}
+window.exportarTodos = exportarTodos;
+
+async function importarRegistros(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = async ev => {
+    try {
+      let data = JSON.parse(ev.target.result);
+      if (!Array.isArray(data)) data = [data];
+      let novos = 0, atualizados = 0;
+      for (const s of data) {
+        if (!s.nome) continue;
+        if (!s.id) s.id = Date.now() + Math.random();
+        s.photos = s.photos || (s.photo ? [s.photo] : []);
+        s.created = s.created || Date.now();
+        const exists = window.suspects.find(x => x.id === s.id);
+        if (exists) atualizados++; else novos++;
+        await fbSave(s);
+      }
+      showToast(`✅ ${novos} novos, ${atualizados} atualizados`);
+    } catch(err) {
+      showToast('❌ Erro ao importar: arquivo inválido');
+    }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+}
+window.importarRegistros = importarRegistros;
+
+// ══ GERAR TEXTO WHATSAPP ══
+function gerarTexto(s) {
+  if (!s) return '';
+  const lines = [
+    `🚨 *AVISO POLICIAL — SISPOL*`, ``,
+    `👤 *${s.nome}*${s.alcunha ? ` — ${s.alcunha}` : ''}`,
+    `⚠️ Status: *${statusLabel(s.status)}* | Perigo: *${s.perigo||'—'}*`, ``,
+    `📋 *DADOS PESSOAIS*`,
+    s.cpf    ? `• CPF: ${s.cpf}` : '',
+    s.rg     ? `• RG: ${s.rg}` : '',
+    s.nasc   ? `• Nasc.: ${formatDate(s.nasc)} (${calcIdadeTexto(s.nasc)})` : '',
+    s.tel    ? `• Tel: ${s.tel}` : '', ``,
+    s.crime     ? `🔴 *Crime/Mandado:* ${s.crime}` : '',
+    s.endereco  ? `📍 *Endereço:* ${s.endereco}` : '',
+    s.localizacao ? `📌 *Localização:* ${s.localizacao}` : '',
+    s.veiculo   ? `🚗 *Veículo:* ${s.veiculo}` : '',
+    s.tatuagem  ? `🔍 *Marcas:* ${s.tatuagem}` : '',
+    s.obs       ? `\n📝 *Obs:* ${s.obs}` : '', ``,
+    `_Informações geradas pelo SISPOL_`
+  ].filter(l => l !== undefined && l !== null).join('\n');
+  return lines;
+}
+
+// ══ CARD VISUAL (canvas) ══
+function openCardPreview() {
+  closeView();
+  document.getElementById('cardPreviewOverlay').classList.add('open');
+  setTimeout(() => gerarCard(), 100);
+}
+window.openCardPreview = openCardPreview;
+
+function closeCardPreview() {
+  document.getElementById('cardPreviewOverlay').classList.remove('open');
+  cardDataUrl = null;
+}
+window.closeCardPreview = closeCardPreview;
+
+async function gerarCard() {
+  const s = window.suspects.find(x => x.id === viewId);
+  if (!s) return;
+  const canvas = document.getElementById('cardCanvas');
+  const ctx = canvas.getContext('2d');
+  const W = 420, H = 560;
+  canvas.width = W; canvas.height = H;
+
+  // Fundo
+  ctx.fillStyle = '#0a0c10';
+  ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#111520';
+  roundRect(ctx, 10, 10, W-20, H-20, 12, '#111520', '#1e2d45');
+
+  // Header
+  ctx.fillStyle = '#e63946';
+  ctx.fillRect(10, 10, W-20, 48);
+  ctx.font = 'bold 13px sans-serif';
+  ctx.fillStyle = '#fff';
+  ctx.fillText('SISPOL — SISTEMA DE CONTROLE DE SUSPEITOS', 22, 38);
+
+  // Foto
+  const photos = s.photos && s.photos.length > 0 ? s.photos : [];
+  let photoDrawn = false;
+  if (photos.length > 0) {
+    try {
+      const img = await loadImage(photos[0]);
+      ctx.save();
+      ctx.beginPath();
+      roundRect(ctx, 20, 70, 100, 120, 8);
+      ctx.clip();
+      ctx.drawImage(img, 20, 70, 100, 120);
+      ctx.restore();
+      photoDrawn = true;
+    } catch(_) {}
+  }
+  if (!photoDrawn) {
+    roundRect(ctx, 20, 70, 100, 120, 8, '#1a2340', '#1e2d45');
+    ctx.font = '42px sans-serif'; ctx.fillStyle = '#3a4a6a';
+    ctx.fillText('👤', 38, 145);
+  }
+
+  // Status badge
+  const statusColors = { foragido:'#e63946', suspeito:'#f4a261', detido:'#2dc653' };
+  const sc = statusColors[s.status] || '#4361ee';
+  roundRect(ctx, 20, 198, 100, 20, 4, sc + '33', sc);
+  ctx.font = 'bold 10px sans-serif'; ctx.fillStyle = sc;
+  ctx.textAlign = 'center';
+  ctx.fillText(statusLabel(s.status), 70, 212);
+  ctx.textAlign = 'left';
+
+  // Info texto
+  ctx.font = 'bold 18px sans-serif'; ctx.fillStyle = '#ffffff';
+  ctx.fillText(fitText(ctx, s.nome || '—', 270, 'bold 18px sans-serif'), 132, 90);
+
+  if (s.alcunha) {
+    ctx.font = '12px monospace'; ctx.fillStyle = '#f4a261';
+    ctx.fillText(s.alcunha, 132, 108);
+  }
+
+  ctx.font = '11px sans-serif'; ctx.fillStyle = '#6b7a9f';
+  let y = 126;
+  const campos = [
+    ['CPF', s.cpf], ['RG', s.rg],
+    ['Nasc.', s.nasc ? `${formatDate(s.nasc)} (${calcIdadeTexto(s.nasc)})` : null],
+    ['Tel.', s.tel], ['Perigo', s.perigo]
+  ];
+  campos.forEach(([label, val]) => {
+    if (!val) return;
+    ctx.fillStyle = '#6b7a9f'; ctx.font = '10px sans-serif';
+    ctx.fillText(label.toUpperCase(), 132, y);
+    ctx.fillStyle = '#cdd6f4'; ctx.font = '11px sans-serif';
+    ctx.fillText(fitText(ctx, val, 270, '11px sans-serif'), 132, y + 13);
+    y += 28;
+  });
+
+  // Divisor
+  ctx.strokeStyle = '#1e2d45'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(20, 228); ctx.lineTo(W-20, 228); ctx.stroke();
+
+  // Dados inferiores
+  y = 250;
+  const campos2 = [
+    ['Crime / Mandado', s.crime],
+    ['Endereço', s.endereco],
+    ['Localização', s.localizacao],
+    ['Veículo', s.veiculo],
+    ['Tatuagens / Marcas', s.tatuagem],
+    ['Observações', s.obs]
+  ];
+  campos2.forEach(([label, val]) => {
+    if (!val || y > H - 60) return;
+    ctx.fillStyle = '#4361ee'; ctx.font = 'bold 9px sans-serif';
+    ctx.fillText(label.toUpperCase(), 20, y);
+    ctx.fillStyle = '#cdd6f4'; ctx.font = '12px sans-serif';
+    const lines = wrapText(ctx, val, W-40, '12px sans-serif');
+    lines.slice(0,2).forEach(line => {
+      y += 14; if (y > H - 50) return;
+      ctx.fillText(line, 20, y);
+    });
+    y += 18;
+  });
+
+  // Footer
+  ctx.fillStyle = '#e63946';
+  ctx.fillRect(10, H-38, W-20, 28);
+  ctx.font = '9px monospace'; ctx.fillStyle = '#fff';
+  ctx.textAlign = 'center';
+  ctx.fillText(`GERADO EM ${new Date().toLocaleString('pt-BR')} — SISPOL`, W/2, H-20);
+  ctx.textAlign = 'left';
+
+  cardDataUrl = canvas.toDataURL('image/png');
+
+  const info = document.getElementById('previewInfo');
+  if (info) {
+    const n = photos.length;
+    if (n === 0) info.textContent = '⚠️ Sem fotos. Edite o registro para adicionar fotos.';
+    else info.textContent = `✅ Cartão gerado com ${n} foto(s).`;
+  }
+}
+
+function loadImage(src) {
+  return new Promise((res, rej) => {
+    const img = new Image(); img.onload = () => res(img); img.onerror = rej; img.src = src;
+  });
+}
+
+function fitText(ctx, text, maxW, font) {
+  ctx.font = font;
+  if (ctx.measureText(text).width <= maxW) return text;
+  let t = text;
+  while (ctx.measureText(t + '…').width > maxW && t.length > 1) t = t.slice(0,-1);
+  return t + '…';
+}
+
+function wrapText(ctx, text, maxW, font) {
+  ctx.font = font;
+  const words = text.split(' ');
+  const lines = [];
+  let current = '';
+  words.forEach(w => {
+    const test = current ? current + ' ' + w : w;
+    if (ctx.measureText(test).width > maxW) { lines.push(current); current = w; }
+    else current = test;
+  });
+  if (current) lines.push(current);
+  return lines;
+}
+
+function roundRect(ctx, x, y, w, h, r, fill, stroke) {
+  ctx.beginPath();
+  ctx.moveTo(x+r,y); ctx.lineTo(x+w-r,y);
+  ctx.quadraticCurveTo(x+w,y,x+w,y+r);
+  ctx.lineTo(x+w,y+h-r); ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+  ctx.lineTo(x+r,y+h); ctx.quadraticCurveTo(x,y+h,x,y+h-r);
+  ctx.lineTo(x,y+r); ctx.quadraticCurveTo(x,y,x+r,y);
+  ctx.closePath();
+  if (fill) { ctx.fillStyle=fill; ctx.fill(); }
+  if (stroke) { ctx.strokeStyle=stroke; ctx.lineWidth=1; ctx.stroke(); }
+}
+
+function downloadCard() {
+  if (!cardDataUrl) return;
+  const s = window.suspects.find(x => x.id === viewId);
+  const nome = s ? s.nome.replace(/\s+/g,'_').toLowerCase() : 'suspeito';
+  const a = document.createElement('a');
+  a.href = cardDataUrl; a.download = `sispol_${nome}.png`; a.click();
+  showToast('📥 Cartão salvo!');
+}
+window.downloadCard = downloadCard;
+
+async function shareImagem() {
+  if (!cardDataUrl) return;
+  const s = window.suspects.find(x => x.id === viewId);
+  const nome = s ? s.nome.replace(/\s+/g,'_').toLowerCase() : 'suspeito';
+  const texto = gerarTexto(s);
+  try {
+    if (navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(texto);
+  } catch(_) {}
+  if (navigator.share && navigator.canShare) {
+    try {
+      const res = await fetch(cardDataUrl);
+      const blob = await res.blob();
+      const file = new File([blob], `sispol_${nome}.png`, { type: 'image/png' });
+      if (navigator.canShare({ files: [file] })) {
+        showToast('📋 Texto copiado! Cole no WhatsApp após a imagem.');
+        await navigator.share({ files: [file], title: s ? `SISPOL — ${s.nome}` : 'SISPOL' });
+        return;
+      }
+    } catch(e) { if (e.name === 'AbortError') return; }
+  }
+  downloadCard();
+  showToast('📲 Imagem salva! Cole o texto copiado no WhatsApp.');
+}
+window.shareImagem = shareImagem;
+
+// ══ EVENT LISTENERS ══
+document.getElementById('modalOverlay').addEventListener('click', e => {
+  if (e.target === document.getElementById('modalOverlay')) closeModal();
+});
+document.getElementById('viewOverlay').addEventListener('click', e => {
+  if (e.target === document.getElementById('viewOverlay')) closeView();
+});
+document.getElementById('cardPreviewOverlay').addEventListener('click', e => {
+  if (e.target === document.getElementById('cardPreviewOverlay')) closeCardPreview();
+});
+</script>
+</body>
+</html>
